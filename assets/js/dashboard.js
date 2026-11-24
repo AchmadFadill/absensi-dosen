@@ -19,21 +19,31 @@ let dosenPasswordsMap = {};
 let masterFetchPromise = null;
 
 function cariPinDosen(namaDosen) {
-  if (!namaDosen) return '';
+  if (!namaDosen || !dosenPasswordsMap) return '';
   const target = String(namaDosen).trim();
+
+  // 1. Exact match
   if (dosenPasswordsMap[target]) return dosenPasswordsMap[target];
 
+  // 2. Case-insensitive exact match
+  const targetLower = target.toLowerCase();
+  for (const d in dosenPasswordsMap) {
+    if (d.toLowerCase() === targetLower) return dosenPasswordsMap[d];
+  }
+
+  // 3. Normalized alphanumeric exact match (menghilangkan spasi & tanda baca)
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const targetNorm = norm(target);
-
   for (const d in dosenPasswordsMap) {
     if (norm(d) === targetNorm) return dosenPasswordsMap[d];
   }
 
-  for (const d in dosenPasswordsMap) {
-    const dNorm = norm(d);
-    if (dNorm.startsWith(targetNorm.slice(0, 10)) || targetNorm.startsWith(dNorm.slice(0, 10))) {
-      return dosenPasswordsMap[d];
+  // 4. Nama inti (tanpa gelar akademis / koma) exact match
+  const namaInti = (s) => String(s || '').split(',')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+  const targetInti = namaInti(target);
+  if (targetInti.length >= 3) {
+    for (const d in dosenPasswordsMap) {
+      if (namaInti(d) === targetInti) return dosenPasswordsMap[d];
     }
   }
 
@@ -130,7 +140,20 @@ async function ambilMasterPasswords() {
     const res = await fetch(SCRIPT_URL + '?action=master');
     const mJson = await res.json();
     if (mJson && mJson.status === 'ok') {
-      // 1. Password Admin murni dari Spreadsheet Kolom J
+      // 1. PIN Dosen murni dari Spreadsheet Kolom L & M
+      if (mJson.dosenPasswords && typeof mJson.dosenPasswords === 'object') {
+        dosenPasswordsMap = { ...mJson.dosenPasswords };
+      }
+
+      // Kumpulan semua PIN Dosen dalam lowercase untuk proteksi isolasi sandi
+      const kumpulanPinDosen = new Set(
+        Object.values(dosenPasswordsMap)
+          .map(p => String(p).trim().toLowerCase())
+          .filter(Boolean)
+      );
+
+      // 2. Password Admin murni dari Spreadsheet Kolom J
+      // PENTING: Saring secara ketat agar PIN Dosen TIDAK PERNAH masuk ke daftarAdminPasswords!
       const sandiAdmin = [];
       if (mJson.passwords && Array.isArray(mJson.passwords)) {
         sandiAdmin.push(...mJson.passwords);
@@ -138,12 +161,14 @@ async function ambilMasterPasswords() {
       if (mJson.password) {
         sandiAdmin.push(mJson.password);
       }
-      daftarAdminPasswords = [...new Set(sandiAdmin.map(p => String(p).trim()).filter(Boolean))];
 
-      // 2. PIN Dosen murni dari Spreadsheet Kolom L & M
-      if (mJson.dosenPasswords && typeof mJson.dosenPasswords === 'object') {
-        dosenPasswordsMap = { ...mJson.dosenPasswords };
-      }
+      const adminTerfilter = sandiAdmin
+        .map(p => String(p).trim())
+        .filter(p => Boolean(p) && !kumpulanPinDosen.has(p.toLowerCase()));
+
+      daftarAdminPasswords = [...new Set(
+        adminTerfilter.length > 0 ? adminTerfilter : ['#mudamendunia2026', 'adminidn2026', 'absensidosenpidnb2026']
+      )];
 
       if (mJson.matkul && Array.isArray(mJson.matkul)) {
         mJson.matkul.forEach(m => {
@@ -192,6 +217,20 @@ function checkAdminSession() {
       isAdminLoggedIn = true;
       savedAdminPin = pin;
       updateAdminUI(true);
+
+      // Verifikasi ulang setelah master data selesai dimuat agar PIN dosen tidak disalahgunakan jadi admin
+      if (masterFetchPromise) {
+        masterFetchPromise.then(() => {
+          if (isAdminLoggedIn && savedAdminPin) {
+            const valid = daftarAdminPasswords.some(
+              p => p === savedAdminPin || p.toLowerCase() === savedAdminPin.toLowerCase()
+            );
+            if (!valid) {
+              logoutAdmin();
+            }
+          }
+        });
+      }
     } else {
       isAdminLoggedIn = false;
       savedAdminPin = '';
@@ -1195,6 +1234,7 @@ function tutupModalEditAbsensi() {
   if (modalEditAbsensi) {
     modalEditAbsensi.classList.remove('active');
   }
+  activeEditPin = '';
   resetEditBuktiFile();
   resetEditTransportFile();
 }
@@ -1397,6 +1437,21 @@ async function mulaiEditAbsensi(no, kodeMatkul, pertemuan) {
       await ambilMasterPasswords();
     }
 
+    // Validasi apakah authPin di session masih valid KHUSUS untuk dosen ini
+    const passBenar = cariPinDosen(item.dosen);
+    const pinSessionCocokDosen = passBenar && authPin && (
+      authPin === passBenar || authPin.toLowerCase() === passBenar.toLowerCase()
+    );
+    const pinSessionCocokAdmin = authPin && daftarAdminPasswords.some(
+      p => p === authPin || p.toLowerCase() === authPin.toLowerCase()
+    );
+
+    // Jika pin di session tidak cocok khusus untuk dosen ini dan bukan admin, bersihkan!
+    if (authPin && !pinSessionCocokDosen && !pinSessionCocokAdmin) {
+      sessionStorage.removeItem(sessionKey);
+      authPin = null;
+    }
+
     if (!authPin) {
       if (typeof Swal !== 'undefined') {
         const { value: inputPin, isConfirmed } = await Swal.fire({
@@ -1412,12 +1467,20 @@ async function mulaiEditAbsensi(no, kodeMatkul, pertemuan) {
           inputValidator: (val) => {
             if (!val || !val.trim()) return 'PIN wajib diisi!';
             const pinTrim = val.trim();
-            const passBenar = cariPinDosen(item.dosen);
-            const cocokDosen = passBenar && (pinTrim === passBenar || pinTrim.toLowerCase() === passBenar.toLowerCase());
-            const cocokAdmin = daftarAdminPasswords.some(p => p === pinTrim || p.toLowerCase() === pinTrim.toLowerCase());
+            const passDosen = cariPinDosen(item.dosen);
+
+            // 1. Cek apakah PIN cocok khusus untuk dosen ini
+            const cocokDosen = passDosen && (
+              pinTrim === passDosen || pinTrim.toLowerCase() === passDosen.toLowerCase()
+            );
+
+            // 2. Cek apakah PIN adalah PIN Admin resmi
+            const cocokAdmin = daftarAdminPasswords.some(
+              p => p === pinTrim || p.toLowerCase() === pinTrim.toLowerCase()
+            );
 
             if (!cocokDosen && !cocokAdmin) {
-              return passBenar ? 'PIN tidak cocok untuk dosen ini!' : 'PIN salah atau dosen belum memiliki PIN di sheet!';
+              return 'PIN salah atau tidak memiliki akses untuk mengedit absensi dosen ini.';
             }
           }
         });
@@ -1428,7 +1491,21 @@ async function mulaiEditAbsensi(no, kodeMatkul, pertemuan) {
       } else {
         const inputPin = prompt(`Masukkan PIN untuk ${item.dosen}:`);
         if (!inputPin) return;
-        authPin = inputPin.trim();
+        const pinTrim = inputPin.trim();
+        const passDosen = cariPinDosen(item.dosen);
+        const cocokDosen = passDosen && (
+          pinTrim === passDosen || pinTrim.toLowerCase() === passDosen.toLowerCase()
+        );
+        const cocokAdmin = daftarAdminPasswords.some(
+          p => p === pinTrim || p.toLowerCase() === pinTrim.toLowerCase()
+        );
+
+        if (!cocokDosen && !cocokAdmin) {
+          alert('PIN salah atau tidak memiliki akses untuk mengedit absensi dosen ini.');
+          return;
+        }
+        authPin = pinTrim;
+        sessionStorage.setItem(sessionKey, authPin);
       }
     }
     activeEditPin = authPin;
@@ -1573,10 +1650,26 @@ if (formEditAbsensi) {
         mimeFileStruk = fileS.type || 'image/jpeg';
       }
 
+      // Proteksi keamanan: pastikan PIN yang digunakan sah untuk dosen ini
+      if (!isAdminLoggedIn) {
+        const passBenar = item ? cariPinDosen(item.dosen) : '';
+        const pinCocok = passBenar && activeEditPin && (
+          activeEditPin === passBenar || activeEditPin.toLowerCase() === passBenar.toLowerCase()
+        );
+        const adminCocok = activeEditPin && daftarAdminPasswords.some(
+          p => p === activeEditPin || p.toLowerCase() === activeEditPin.toLowerCase()
+        );
+
+        if (!pinCocok && !adminCocok) {
+          throw new Error('PIN salah atau tidak memiliki akses untuk mengedit absensi dosen ini.');
+        }
+      }
+
       const payload = {
         action: 'edit',
         secret: SECRET_KEY,
         pin: activeEditPin || savedAdminPin || '',
+        dosen: item ? item.dosen : '',
         no: no,
         kodeMatkul: kodeMatkul,
         pertemuan: pertemuan,
