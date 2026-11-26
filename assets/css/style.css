@@ -2079,6 +2079,37 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   color: #1E293B;
 }
 
+/* Proteksi warna elemen dalam slip paper di Dark Mode agar tetap menyerupai cetak kertas */
+[data-theme="dark"] .slip-table th {
+  background-color: #F8FAFC;
+  color: #334155;
+  border-color: #CBD5E1;
+}
+
+[data-theme="dark"] .slip-table td {
+  color: #1E293B;
+  border-color: #CBD5E1;
+  background-color: transparent;
+}
+
+[data-theme="dark"] .slip-table td strong {
+  color: #0F172A;
+}
+
+[data-theme="dark"] .slip-table tbody tr:hover td {
+  background-color: #F1F5F9;
+  color: #1E293B;
+}
+
+[data-theme="dark"] .slip-table tfoot td {
+  color: #1E293B;
+  border-color: #CBD5E1;
+}
+
+[data-theme="dark"] .slip-breakdown-row strong {
+  color: #0F172A;
+}
+
 .slip-kop {
   text-align: center;
   border-bottom: 2px solid #0F172A;
@@ -2163,6 +2194,20 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   color: #334155;
 }
 
+.slip-table td {
+  color: #1E293B;
+  background-color: transparent;
+}
+
+.slip-table td strong {
+  color: #0F172A;
+}
+
+.slip-table tbody tr:hover td {
+  background-color: #F1F5F9;
+  color: #1E293B;
+}
+
 .slip-table .text-center { text-align: center; }
 .slip-table .text-right { text-align: right; }
 
@@ -2170,6 +2215,11 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   padding: 8px 12px;
   border-top: 1.5px solid #CBD5E1;
   font-size: 12.5px;
+  color: #1E293B;
+}
+
+.slip-table tfoot tr:hover td {
+  background-color: #F8FAFC;
 }
 
 .slip-breakdown-box {
