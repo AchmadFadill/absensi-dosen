@@ -19,6 +19,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
   <!-- External Stylesheet (Unified Attenad Design System) -->
   <link rel="stylesheet" href="assets/css/style.css?v=2.13">
 </head>
@@ -119,7 +122,7 @@
         <p>Pastikan seluruh data perkuliahan terisi dengan valid sebelum mengirimkan absensi.</p>
       </div>
 
-      <form id="formAbsensi">
+      <form id="formAbsensi" novalidate>
         <!-- Section 1: Informasi Akademik -->
         <div class="form-section-title">
           <span class="section-num">01</span>
@@ -246,28 +249,28 @@
         <!-- Section 3: Biaya Transportasi (Opsional) -->
         <div class="form-section-title">
           <span class="section-num">03</span>
-          Biaya Transportasi <span style="font-weight: 400; font-size: 12px; color: var(--text-muted);">(Opsional)</span>
+          Biaya Transportasi <span style="font-weight: 400; font-size: 12px; color: var(--text-muted);">(Maks. Rp 25.000 / Pertemuan)</span>
         </div>
 
         <div class="field">
-          <label for="adaTransport">Apakah ada struk biaya transportasi?</label>
+          <label for="adaTransport">Apakah ada klaim biaya transportasi?</label>
           <select id="adaTransport">
-            <option value="tidak" selected>Tidak Ada Struk Transportasi</option>
-            <option value="ya">Ada Struk Transportasi</option>
+            <option value="tidak" selected>Tidak Ada Klaim Transportasi</option>
+            <option value="ya">Ada Klaim Transportasi </option>
           </select>
-          <div class="hint">Pilih "Ada Struk Transportasi" jika Anda ingin melampirkan struk tol, bensin, tiket, atau ojek/taksi online.</div>
+          <div class="hint">Pilih "Ada Klaim Transportasi" jika Anda melampirkan nota/struk pengeluaran (bensin, tol, tiket, atau ojek/taksi online). Maksimal Rp 25.000 per 1x pertemuan dan wajib melampirkan nota.</div>
         </div>
 
         <!-- Area Upload Struk & Nominal (Muncul jika "Ada Struk Transportasi" dipilih) -->
         <div id="wrapUploadTransport" style="display: none;">
           <div class="field">
             <label for="nominalTransport">Jumlah Biaya Transportasi (Rp) <span>*</span></label>
-            <input type="number" id="nominalTransport" min="0" step="500" placeholder="Contoh: 50000">
-            <div class="hint">Masukkan total biaya transportasi sesuai struk/nota yang diunggah.</div>
+            <input type="number" id="nominalTransport" min="0" max="25000" step="500" placeholder="Maks. 25000">
+            <div class="hint">Biaya maksimal Rp 25.000 per 1x pertemuan. Wajib melampirkan bukti nota/struk yang sah.</div>
           </div>
 
           <div class="field">
-            <label>Upload Bukti Struk Transportasi <span>*</span></label>
+            <label>Upload Bukti Struk / Nota Transportasi <span>*</span></label>
             <div class="file-upload-card" id="dropzoneTransport" tabindex="0" role="button" aria-label="Unggah Struk Transportasi">
               <input type="file" id="fileTransport" accept="image/*,application/pdf">
               <div class="file-upload-content">
@@ -278,8 +281,8 @@
                     <line x1="12" y1="17" x2="12" y2="21"></line>
                   </svg>
                 </div>
-                <div class="file-upload-title"><span>Klik untuk unggah</span> atau seret file struk ke sini</div>
-                <div class="file-upload-desc">Foto struk bensin, tol, tiket KRL/travel, atau invoice transportasi online (Maksimal 8 MB)</div>
+                <div class="file-upload-title"><span>Klik untuk unggah</span> atau seret file nota/struk ke sini</div>
+                <div class="file-upload-desc">Foto nota/struk bensin, tol, tiket KRL/travel, atau invoice transportasi online (Maksimal 8 MB)</div>
               </div>
             </div>
 
@@ -305,7 +308,6 @@
                 </svg>
               </button>
             </div>
-            <div class="hint">File struk transportasi akan otomatis tersimpan di Google Drive institusi.</div>
           </div>
         </div>
 

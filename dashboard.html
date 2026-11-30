@@ -410,7 +410,7 @@
           </div>
         </div>
 
-        <form id="formEditAbsensi">
+        <form id="formEditAbsensi" novalidate>
           <input type="hidden" id="editItemNo">
           <input type="hidden" id="editItemKodeMatkul">
           <input type="hidden" id="editItemPertemuan">
@@ -545,12 +545,13 @@
                 <label for="editAdaTransport">Ada Klaim Transport?</label>
                 <select id="editAdaTransport">
                   <option value="tidak">Tidak</option>
-                  <option value="ya">Ya</option>
+                  <option value="ya">Ya (Maks. Rp 25.000)</option>
                 </select>
               </div>
               <div class="field" id="wrapEditNominalTransport" style="display:none;">
                 <label for="editNominalTransport">Nominal Biaya (Rp)</label>
-                <input type="number" id="editNominalTransport" min="0" step="1000" placeholder="Contoh: 50000">
+                <input type="number" id="editNominalTransport" min="0" max="25000" step="500" placeholder="Maks. 25000">
+                <div class="hint" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Maksimal Rp 25.000 per 1x pertemuan & wajib melampirkan nota.</div>
               </div>
             </div>
 

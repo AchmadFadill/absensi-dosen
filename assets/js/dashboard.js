@@ -1262,6 +1262,24 @@ if (editAdaTransport) {
   editAdaTransport.addEventListener('change', updateEditTransportVisibility);
 }
 
+const inputEditNominalTransport = document.getElementById('editNominalTransport');
+if (inputEditNominalTransport) {
+  inputEditNominalTransport.addEventListener('change', () => {
+    const val = Number(inputEditNominalTransport.value);
+    if (val > 25000) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Biaya Melebihi Batas',
+          text: 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
+      inputEditNominalTransport.value = 25000;
+    }
+  });
+}
+
 // Handler Upload Foto Bukti Baru
 if (editFileBukti) {
   editFileBukti.addEventListener('change', () => {
@@ -1618,6 +1636,55 @@ if (formEditAbsensi) {
 
     const adaTransport = editAdaTransport && editAdaTransport.value === 'ya';
     const nominalTransport = adaTransport ? (document.getElementById('editNominalTransport').value || '0') : '0';
+
+    if (adaTransport) {
+      const numNominal = Number(nominalTransport);
+      if (!nominalTransport || isNaN(numNominal) || numNominal <= 0) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Nominal Tidak Valid',
+            text: 'Harap masukkan nominal biaya transportasi yang valid sesuai nota/struk.',
+            confirmButtonColor: '#0a62e8'
+          });
+        } else {
+          alert('Harap masukkan nominal biaya transportasi yang valid sesuai nota/struk.');
+        }
+        return;
+      }
+
+      if (numNominal > 25000) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Biaya Melebihi Batas',
+            text: 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.',
+            confirmButtonColor: '#0a62e8'
+          });
+        } else {
+          alert('Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.');
+        }
+        return;
+      }
+
+      const linkStrukLama = item ? (item.linkStrukTransport || item.linkStruk || item.struk || '').trim() : '';
+      const adaStrukLama = linkStrukLama && linkStrukLama !== '-';
+      const adaStrukBaru = editFileTransport && editFileTransport.files && editFileTransport.files.length > 0;
+
+      if (!adaStrukLama && !adaStrukBaru) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Wajib Melampirkan Nota',
+            text: 'Wajib melampirkan bukti nota/struk transportasi.',
+            confirmButtonColor: '#0a62e8'
+          });
+        } else {
+          alert('Wajib melampirkan bukti nota/struk transportasi.');
+        }
+        return;
+      }
+    }
 
     const btnSubmit = document.getElementById('btnSubmitEdit');
     const btnText = document.getElementById('btnSubmitEditText');

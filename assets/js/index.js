@@ -103,6 +103,40 @@ if (selAdaTransport) {
   selAdaTransport.addEventListener('change', updateTransportVisibility);
 }
 
+if (inputNominalTransport) {
+  inputNominalTransport.addEventListener('input', () => {
+    const val = Number(inputNominalTransport.value);
+    if (val > 25000) {
+      if (statusBox) {
+        statusBox.className = 'status err';
+        statusBox.textContent = 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.';
+      }
+    } else if (statusBox && statusBox.textContent === 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.') {
+      statusBox.className = 'status';
+      statusBox.textContent = '';
+    }
+  });
+
+  inputNominalTransport.addEventListener('change', () => {
+    const val = Number(inputNominalTransport.value);
+    if (val > 25000) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Biaya Melebihi Batas',
+          text: 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
+      inputNominalTransport.value = 25000;
+      if (statusBox && statusBox.textContent === 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.') {
+        statusBox.className = 'status';
+        statusBox.textContent = '';
+      }
+    }
+  });
+}
+
 // ====== FILE UPLOAD & PREVIEW LOGIC ======
 let activeObjectUrl = null;
 let activeTransportObjectUrl = null;
@@ -440,12 +474,28 @@ if (form) {
 
     const file = fileInput.files ? fileInput.files[0] : null;
     if (!file) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Bukti Kelas Wajib Diunggah',
+          text: 'Harap unggah foto bukti kelas sebelum mengirim absensi.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
       statusBox.className = 'status err';
       statusBox.textContent = 'Harap unggah bukti kelas sebelum mengirim absensi.';
       return;
     }
 
     if (file.size > 8 * 1024 * 1024) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'error',
+          title: 'File Terlalu Besar',
+          text: 'Ukuran file bukti kelas melebihi 8 MB. Harap kurangi ukuran file.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
       statusBox.className = 'status err';
       statusBox.textContent = 'Ukuran file bukti kelas melebihi 8 MB. Harap kurangi ukuran file.';
       return;
@@ -461,20 +511,59 @@ if (form) {
     if (adaStruk) {
       const nominalRaw = inputNominalTransport ? inputNominalTransport.value.trim() : '';
       if (!nominalRaw || isNaN(nominalRaw) || Number(nominalRaw) <= 0) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Nominal Tidak Valid',
+            text: 'Harap masukkan jumlah biaya transportasi yang valid sesuai nota/struk.',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
         statusBox.className = 'status err';
-        statusBox.textContent = 'Harap masukkan jumlah biaya transportasi yang valid sesuai struk.';
+        statusBox.textContent = 'Harap masukkan jumlah biaya transportasi yang valid sesuai nota/struk.';
         if (inputNominalTransport) inputNominalTransport.focus();
         return;
       }
       nominalTransport = Number(nominalRaw);
 
+      if (nominalTransport > 25000) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Biaya Melebihi Batas',
+            text: 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
+        statusBox.className = 'status err';
+        statusBox.textContent = 'Biaya transportasi maksimal adalah Rp 25.000 per 1x pertemuan.';
+        if (inputNominalTransport) inputNominalTransport.focus();
+        return;
+      }
+
       const fileTrans = fileTransportInput && fileTransportInput.files ? fileTransportInput.files[0] : null;
       if (!fileTrans) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Wajib Melampirkan Nota',
+            text: 'Wajib melampirkan bukti nota/struk transportasi yang sah.',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
         statusBox.className = 'status err';
-        statusBox.textContent = 'Harap unggah bukti struk transportasi yang Anda pilih.';
+        statusBox.textContent = 'Wajib melampirkan bukti nota/struk transportasi.';
         return;
       }
       if (fileTrans.size > 8 * 1024 * 1024) {
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'error',
+            title: 'File Terlalu Besar',
+            text: 'Ukuran file struk transportasi melebihi 8 MB. Harap kurangi ukuran file.',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
         statusBox.className = 'status err';
         statusBox.textContent = 'Ukuran file struk transportasi melebihi 8 MB. Harap kurangi ukuran file.';
         return;
@@ -495,12 +584,28 @@ if (form) {
     const lokasi = document.getElementById('lokasi').value.trim();
 
     if (!kodeMatkul || !semester || !dosen || !pertemuan || !tanggal || !linkMateri || !statusKehadiran || !metode || !lokasi) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Data Belum Lengkap',
+          text: 'Harap lengkapi semua kolom yang bertanda bintang (*).',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
       statusBox.className = 'status err';
       statusBox.textContent = 'Harap lengkapi semua kolom bertanda bintang (*).';
       return;
     }
 
     if (!['Online', 'Offline', 'Hybrid'].includes(metode)) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Metode Tidak Valid',
+          text: 'Metode pembelajaran harus Online, Offline, atau Hybrid.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
       statusBox.className = 'status err';
       statusBox.textContent = 'Metode pembelajaran harus Online, Offline, atau Hybrid.';
       return;
@@ -560,9 +665,27 @@ if (form) {
         updateTransportVisibility();
         inputTanggal.value = new Date().toISOString().slice(0, 10);
         updateMatkulOptions();
+
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'success',
+            title: 'Absensi Berhasil Disimpan!',
+            html: 'Data kehadiran perkuliahan Anda telah berhasil dikirim ke sistem.<br><span style="font-size:13px;color:var(--text-secondary);">Status absensi: <b>Menunggu Verifikasi Admin</b></span>',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
       } else if (json && json.status === 'error') {
+        const pesanErr = json.message ? `Gagal: ${json.message}` : 'Gagal menyimpan data. Silakan coba lagi.';
         statusBox.className = 'status err';
-        statusBox.textContent = json.message ? `Gagal: ${json.message}` : 'Gagal menyimpan data. Silakan coba lagi.';
+        statusBox.textContent = pesanErr;
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'error',
+            title: 'Gagal Menyimpan Absensi',
+            text: pesanErr,
+            confirmButtonColor: '#0a62e8'
+          });
+        }
       } else {
         statusBox.className = 'status ok';
         statusBox.textContent = 'Data absensi berhasil dikirim.';
@@ -572,10 +695,27 @@ if (form) {
         updateTransportVisibility();
         inputTanggal.value = new Date().toISOString().slice(0, 10);
         updateMatkulOptions();
+
+        if (typeof Swal !== 'undefined') {
+          Swal.fire({
+            icon: 'success',
+            title: 'Absensi Berhasil Dikirim!',
+            html: 'Data kehadiran perkuliahan Anda telah berhasil dikirim ke sistem.<br><span style="font-size:13px;color:var(--text-secondary);">Status absensi: <b>Menunggu Verifikasi Admin</b></span>',
+            confirmButtonColor: '#0a62e8'
+          });
+        }
       }
     } catch (err) {
       statusBox.className = 'status err';
       statusBox.textContent = 'Gagal mengirim data. Silakan periksa koneksi internet Anda lalu coba lagi.';
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Mengirim Data',
+          text: 'Silakan periksa koneksi internet Anda lalu coba lagi.',
+          confirmButtonColor: '#0a62e8'
+        });
+      }
     } finally {
       btnSubmit.disabled = false;
       btnSubmit.textContent = 'Kirim Absensi';
