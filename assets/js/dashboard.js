@@ -616,10 +616,10 @@ function render() {
           if (isProses) {
             verifBtnHtml = `<span class="badge warn">Memproses...</span>`;
           } else if (isVerif) {
-            verifBtnHtml = `<button type="button" class="badge-verif-btn ok" title="Sudah Terverifikasi. Klik untuk membatalkan atau menolak" onclick="bukaDialogAdminVerif(${d.no}, '${esc(d.kodeMatkul)}', ${d.pertemuan})">✓ Terverifikasi</button>`;
+            verifBtnHtml = `<button type="button" class="badge-verif-btn ok" title="Sudah Terverifikasi. Klik untuk membatalkan atau menolak" onclick="bukaDialogAdminVerif(${Number(d.no) || 0}, '${esc(d.kodeMatkul)}', ${Number(d.pertemuan) || 0})">✓ Terverifikasi</button>`;
           } else if (isDitolak) {
             verifBtnHtml = `<div style="display:flex; flex-direction:column; align-items:flex-start;">
-              <button type="button" class="badge-verif-btn err" title="Status Ditolak. Klik untuk ubah status atau catatan" onclick="bukaDialogAdminVerif(${d.no}, '${esc(d.kodeMatkul)}', ${d.pertemuan})">✕ Ditolak</button>
+              <button type="button" class="badge-verif-btn err" title="Status Ditolak. Klik untuk ubah status atau catatan" onclick="bukaDialogAdminVerif(${Number(d.no) || 0}, '${esc(d.kodeMatkul)}', ${Number(d.pertemuan) || 0})">✕ Ditolak</button>
               ${catatan ? `<button type="button" class="btn-catatan-tag" title="Klik untuk melihat catatan penolakan" onclick="lihatCatatanPenolakan('${esc(d.dosen)}', '${esc(d.mataKuliah)}', ${d.pertemuan}, '${esc(catatan)}')">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2">
                   <circle cx="12" cy="12" r="10"></circle>
@@ -631,8 +631,8 @@ function render() {
             </div>`;
           } else {
             verifBtnHtml = `<div class="admin-verif-group">
-              <button type="button" class="btn-verif-action" title="Setujui dan Verifikasi Kehadiran" onclick="verifikasiKehadiran(${d.no}, '${esc(d.kodeMatkul)}', ${d.pertemuan}, 'Terverifikasi')">✓ Setujui</button>
-              <button type="button" class="btn-tolak-action" title="Tolak Absensi dengan Catatan" onclick="tolakKehadiranDenganCatatan(${d.no}, '${esc(d.kodeMatkul)}', ${d.pertemuan})">✕ Tolak</button>
+              <button type="button" class="btn-verif-action" title="Setujui dan Verifikasi Kehadiran" onclick="verifikasiKehadiran(${Number(d.no) || 0}, '${esc(d.kodeMatkul)}', ${Number(d.pertemuan) || 0}, 'Terverifikasi')">✓ Setujui</button>
+              <button type="button" class="btn-tolak-action" title="Tolak Absensi dengan Catatan" onclick="tolakKehadiranDenganCatatan(${Number(d.no) || 0}, '${esc(d.kodeMatkul)}', ${Number(d.pertemuan) || 0})">✕ Tolak</button>
             </div>`;
           }
         }
@@ -676,7 +676,7 @@ function render() {
             <span>Edit</span>
           </button>`;
         } else {
-          aksiCellHtml = `<button type="button" class="btn-edit-absensi" title="${isDitolak ? 'Revisi dan perbaiki absensi ini' : 'Edit data absensi'}" onclick="mulaiEditAbsensi(${d.no}, '${esc(d.kodeMatkul)}', ${d.pertemuan})">
+          aksiCellHtml = `<button type="button" class="btn-edit-absensi" title="${isDitolak ? 'Revisi dan perbaiki absensi ini' : 'Edit data absensi'}" onclick="mulaiEditAbsensi(${Number(d.no) || 0}, '${esc(d.kodeMatkul)}', ${Number(d.pertemuan) || 0})">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -849,6 +849,19 @@ function renderDropdownPagination(containerId, currentPage, totalPages, totalIte
   `;
 }
 
+/**
+ * Mencari data absensi secara akurat: prioritaskan kecocokan ID baris (`no`),
+ * lalu fallback ke kombinasi `kodeMatkul` dan `pertemuan` hanya jika `no` tidak tersedia.
+ */
+function cariItemAbsensi(no, kodeMatkul, pertemuan) {
+  const numNo = Number(no);
+  if (no !== undefined && no !== null && no !== '' && !isNaN(numNo) && numNo > 0) {
+    const byNo = semuaData.find(d => Number(d.no) === numNo);
+    if (byNo) return byNo;
+  }
+  return semuaData.find(d => d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan));
+}
+
 // ====== FUNGSI VERIFIKASI LANGSUNG DARI WEB (DENGAN SWEETALERT2) ======
 async function verifikasiKehadiran(no, kodeMatkul, pertemuan, statusBaru, catatan = '') {
   if (!isAdminLoggedIn || !savedAdminPin) {
@@ -899,10 +912,7 @@ async function verifikasiKehadiran(no, kodeMatkul, pertemuan, statusBaru, catata
   if (!konfirm) return;
 
   // Cari item di state lokal
-  const item = semuaData.find(d => 
-    (no && Number(d.no) === Number(no)) ||
-    (d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan))
-  );
+  const item = cariItemAbsensi(no, kodeMatkul, pertemuan);
 
   const statusLama = item ? item.statusVerifikasi : '';
   const catatanLama = item ? (item.catatanPenolakan || item.catatan || '') : '';
@@ -990,10 +1000,7 @@ async function tolakKehadiranDenganCatatan(no, kodeMatkul, pertemuan) {
     return;
   }
 
-  const item = semuaData.find(d => 
-    (no && Number(d.no) === Number(no)) ||
-    (d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan))
-  );
+  const item = cariItemAbsensi(no, kodeMatkul, pertemuan);
 
   const catatanEksis = item ? (item.catatanPenolakan || item.catatan || '') : '';
 
@@ -1089,10 +1096,7 @@ async function tolakKehadiranDenganCatatan(no, kodeMatkul, pertemuan) {
 async function bukaDialogAdminVerif(no, kodeMatkul, pertemuan) {
   if (!isAdminLoggedIn) return;
 
-  const item = semuaData.find(d => 
-    (no && Number(d.no) === Number(no)) ||
-    (d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan))
-  );
+  const item = cariItemAbsensi(no, kodeMatkul, pertemuan);
   if (!item) return;
 
   const isVerif = (item.statusVerifikasi || '').toLowerCase().includes('terverifikasi');
@@ -1419,10 +1423,7 @@ function fileToBase64(file) {
 
 // Buka Modal Edit Absensi (Validasi PIN Dosen / Admin)
 async function mulaiEditAbsensi(no, kodeMatkul, pertemuan) {
-  const item = semuaData.find(d => 
-    (no && Number(d.no) === Number(no)) ||
-    (d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan))
-  );
+  const item = cariItemAbsensi(no, kodeMatkul, pertemuan);
 
   if (!item) {
     alert('Data absensi tidak ditemukan.');
@@ -1623,10 +1624,7 @@ if (formEditAbsensi) {
     const kodeMatkul = document.getElementById('editItemKodeMatkul').value;
     const pertemuan = document.getElementById('editItemPertemuan').value;
 
-    const item = semuaData.find(d => 
-      (no && Number(d.no) === Number(no)) ||
-      (d.kodeMatkul === kodeMatkul && Number(d.pertemuan) === Number(pertemuan))
-    );
+    const item = cariItemAbsensi(no, kodeMatkul, pertemuan);
 
     const tgl = document.getElementById('editTanggal').value;
     const statusKehadiran = document.getElementById('editStatusKehadiran').value;
